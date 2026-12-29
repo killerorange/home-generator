@@ -222,6 +222,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
   <div class="tabs" id="toolTabs">
     <button type="button" data-tool="gen" class="on">生成家宽</button>
     <button type="button" data-tool="elite">精英池</button>
+    <button type="button" data-tool="check">查分数</button>
   </div>
   <div class="tabs" id="countryTabs">
     <button type="button" data-country="JP" class="on">日本家宽</button>
@@ -360,6 +361,15 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
       <div style="height:10px"></div>
       <button type="button" id="eliteDownload">下载精英池 yml</button>
     </div>
+  </section>
+
+  <section class="step" id="stepCheck" hidden>
+    <div class="step-head"><span class="num">✓</span><h2>查 ipfinal 分数</h2></div>
+    <p class="note">上传任意 yml，列出家宽节点，点链接逐个查分。本地处理，不上传。</p>
+    <label class="file" for="checkFile">选择 yml 文件</label>
+    <input type="file" id="checkFile" accept=".yaml,.yml,text/yaml,text/plain">
+    <div class="status" id="checkStatus"></div>
+    <div id="checkList"></div>
   </section>
 
   <div class="foot">
@@ -1468,8 +1478,9 @@ function switchTool(tool){
   const gen = tool === "gen";
   $("countryTabs").hidden = !gen;
   for (const id of ["step1","step2","step3"]) $(id).hidden = !gen;
-  $("stepElite").hidden = gen;
-  $("pageTitle").textContent = gen ? TITLE() + "生成器" : "精英池";
+  $("stepElite").hidden = tool !== "elite";
+  $("stepCheck").hidden = tool !== "check";
+  $("pageTitle").textContent = gen ? TITLE() + "生成器" : tool === "elite" ? "精英池" : "查分数";
 }
 async function onEliteFiles(e){
   eliteEntries = []; eliteFront = [];
@@ -1631,6 +1642,26 @@ function downloadJoin(){
     doc.proxies.filter(x => x.type === "openvpn").length + " 条。", "ok");
 }
 
+
+async function onCheckFile(e){
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const doc = jsyaml.load(await readFile(f));
+    const nodes = (doc && doc.proxies || []).filter(x => x.type === "openvpn");
+    if (!nodes.length) throw new Error("没找到家宽节点");
+    $("checkList").innerHTML = '<div class="pick">' + nodes.map(n =>
+      '<label><span>' + esc(n.name) + '</span>' +
+      (/^\d+\.\d+\.\d+\.\d+$/.test(n.server || "")
+        ? '<a href="https://ipfinal.com/ip?q=' + esc(n.server) +
+          '" target="_blank" rel="noopener">ipfinal</a>' : "") +
+      '</label>').join("") + '</div>';
+    setStatus("checkStatus", "共 " + nodes.length + " 条家宽节点，点 ipfinal 逐个查分。", "ok");
+  } catch (err){
+    $("checkList").innerHTML = "";
+    setStatus("checkStatus", "解析失败：" + err.message, "err");
+  }
+}
+
 /* ==================== 事件绑定 ==================== */
 function on(id, type, handler){ $(id).addEventListener(type, handler); }
 on("countryTabs", "click", e => {
@@ -1658,6 +1689,7 @@ on("download", "click", download);
 on("eliteFile", "change", onEliteFiles);
 on("joinFile", "change", onJoinFile);
 on("joinDownload", "click", downloadJoin);
+on("checkFile", "change", onCheckFile);
 on("eliteDownload", "click", downloadElite);
 on("eliteAll", "click", () => { for (const cb of document.querySelectorAll("[data-elite]")){ cb.checked = true; cb.closest("label").nextElementSibling.hidden = false; } updateEliteCount(); });
 on("eliteNone", "click", () => { for (const cb of document.querySelectorAll("[data-elite]")){ cb.checked = false; cb.closest("label").nextElementSibling.hidden = true; } updateEliteCount(); });
