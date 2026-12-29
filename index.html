@@ -20,7 +20,7 @@
   --stroke:rgba(255,255,255,.9); --hairline:rgba(60,60,67,.16);
   --shadow:0 10px 32px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(0,0,0,.04);
   --shadow-sm:0 3px 14px rgba(0,0,0,.07), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(0,0,0,.03);
-  --btn:#1c1c1e;
+  --btn:#1c1c1e; --btn-ink:#ffffff;
   --btn-shadow:0 8px 22px rgba(28,28,30,.18), inset 0 1px 0 rgba(255,255,255,.35);
   --warn-bg:rgba(255,170,0,.2); --warn-ink:#855000; --warn-line:rgba(255,159,10,.35);
   --err-bg:rgba(255,59,48,.15); --err-ink:#c2180c; --err-line:rgba(255,59,48,.3);
@@ -35,7 +35,7 @@
     --stroke:rgba(255,255,255,.16); --hairline:rgba(255,255,255,.12);
     --shadow:0 12px 36px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.04);
     --shadow-sm:0 4px 16px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(255,255,255,.03);
-    --btn:#f5f5f7;
+    --btn:#f5f5f7; --btn-ink:#1c1c1e;
     --btn-shadow:0 8px 22px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.32);
     --warn-bg:rgba(255,159,10,.22); --warn-ink:#ffd08a; --warn-line:rgba(255,159,10,.4);
     --err-bg:rgba(255,69,58,.22); --err-ink:#ffb6ae; --err-line:rgba(255,69,58,.42);
@@ -76,7 +76,7 @@ h1{font-size:29px;font-weight:700;margin:6px 2px 16px;letter-spacing:-.02em}
   color:var(--ink);display:flex;align-items:center;justify-content:center;
   font-weight:700;font-size:15px}
 .step.done .num{background:var(--btn);
-  border-color:rgba(255,255,255,.45);color:#fff;box-shadow:var(--btn-shadow)}
+  border-color:rgba(255,255,255,.45);color:var(--btn-ink);box-shadow:var(--btn-shadow)}
 .step h2{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em}
 label.file{display:flex;align-items:center;justify-content:center;gap:8px;
   border:1.5px dashed var(--tint-line);border-radius:20px;padding:14px 12px;min-height:54px;
@@ -162,14 +162,14 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
 .pick input:checked{background:var(--btn);
   border-color:rgba(255,255,255,.5);box-shadow:var(--btn-shadow)}
 .pick input:checked::after{content:"";position:absolute;left:8px;top:5px;width:7px;height:12px;
-  border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
+  border:solid var(--btn-ink);border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
 .pick input[type="text"]{appearance:auto;-webkit-appearance:auto;width:auto;height:auto;flex:1;min-width:0;position:static}
 .pick .empty{color:var(--muted);font-size:14px;padding:16px 2px;text-align:center}
 .regionTabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .regionTabs button{flex:1 1 28%;width:auto;min-height:42px;padding:8px 6px;font-size:14px;
   background:var(--glass-soft);border-color:var(--stroke);color:var(--muted);box-shadow:var(--shadow-sm)}
 .regionTabs button.on{background:var(--btn);
-  border-color:rgba(255,255,255,.45);color:#fff;box-shadow:var(--btn-shadow)}
+  border-color:rgba(255,255,255,.45);color:var(--btn-ink);box-shadow:var(--btn-shadow)}
 .pickCount{font-size:14px;font-weight:600;line-height:1.6;margin-top:12px;border-radius:16px;
   padding:11px 14px;background:var(--tint);border:1px solid var(--tint-line);
   color:var(--tint-ink);word-break:break-all;
@@ -1240,19 +1240,103 @@ function finishGenerate(label){
   $("generate").textContent = label;
   refreshGenerate();
 }
+
+/* 生成前自查：致命问题拦住生成，小问题只提醒不拦。
+   已有提示（没选前置的红框等）不重复，只在点生成时汇总一次。 */
+function duplicateValues(values){
+  const seen = new Set(), dup = new Set();
+  for (const v of values){
+    if (v == null || v === "") continue;
+    if (seen.has(v)) dup.add(v); else seen.add(v);
+  }
+  return [...dup];
+}
+function preCheckGenerate(){
+  const fatal = [], warn = [];
+  let poolEmpty = false;
+  if (!state.rows){
+    fatal.push("还没导入 VPN Gate 清单，先完成第 1 步");
+  } else if (!state.candidates.length){
+    poolEmpty = true;
+    fatal.push("家宽候选池为空：清单里没有过存活底线的" + country().name +
+      "节点，换一份新鲜清单，或放宽存活底线重筛");
+  } else {
+    const mismatch = state.candidates.filter(c => c.CountryShort !== state.country);
+    if (mismatch.length)
+      fatal.push("候选里有 " + mismatch.length + " 条不是" + country().name +
+        "节点，与所选线路不符，重新导入清单再试");
+    const dupIP = duplicateValues(state.candidates.map(c => c.IP));
+    if (dupIP.length)
+      warn.push("候选里有重复 IP（" + dupIP.join("、") + "），生成时只会入选一条");
+    const keepServers = new Set(state.keep
+      .filter(e => e.proxy.server).map(e => String(e.proxy.server)));
+    const cands = state.candidates.filter(c => !keepServers.has(c.IP) && !keepServers.has(c.HostName));
+    if (!cands.length){
+      poolEmpty = true;
+      fatal.push("候选节点与保留节点全部重复，没有可新筛的节点，换一份新鲜清单");
+    } else if (cands.length < HOME_WANT){
+      warn.push("候选只有 " + cands.length + " 条，可能凑不满 " + HOME_WANT +
+        " 条，池子偏薄，建议换一份新鲜清单");
+    }
+  }
+  if (!state.front.length)
+    fatal.push("还没选前置节点，先在第 2 步勾选 1~" + FRONT_MAX + " 条前置");
+  else if (state.front.length > FRONT_MAX)
+    fatal.push("前置选了 " + state.front.length + " 条，超过上限 " + FRONT_MAX + " 条，取消几条再生成");
+  const frontDupName = duplicateValues(state.front.map(p => p.name));
+  if (frontDupName.length)
+    fatal.push("前置节点重名（" + frontDupName.join("、") + "），配置会冲突，换一条前置");
+  if (state.front.some(p => p.name === TITLE()))
+    fatal.push("有前置节点与配置名「" + TITLE() + "」重名，换一条前置");
+  const frontDupServer = duplicateValues(state.front.map(p => p.server && String(p.server)));
+  if (frontDupServer.length)
+    warn.push("有前置节点服务器相同（" + frontDupServer.join("、") + "），等于同一条线路选了两次");
+  if (state.front.length && !state.front.some(p =>
+      regionMatch(p.name, p.name.toLowerCase(), "日本") ||
+      (state.country === "KR" && /韩国|首尔|korea|🇰🇷/i.test(p.name))))
+    warn.push("前置里没有日本节点，链路延迟可能偏高");
+  const keepCheck = validateKeepNames();
+  if (!keepCheck.ok)
+    fatal.push("保留节点名称有问题：" + keepCheck.messages.join(" "));
+  if (state.keep.length > KEEP_MAX)
+    fatal.push("保留节点 " + state.keep.length + " 条，超过上限 " + KEEP_MAX + " 条");
+  return { fatal, warn, poolEmpty };
+}
+/* 精英池导出前自查：同上，致命拦住、小问题提醒 */
+function preCheckElite(items, front, newFrontCount){
+  const fatal = [], warn = [];
+  if (!items.length) fatal.push("还没勾选精英节点，至少勾选一条");
+  if (newFrontCount > FRONT_MAX)
+    fatal.push("新前置勾了 " + newFrontCount + " 条，超过上限 " + FRONT_MAX + " 条");
+  if (!front.length)
+    fatal.push("缺前置节点，上传含「前置」分组的配置，或在下方更新前置");
+  const frontDupName = duplicateValues(front.map(x => x.name));
+  if (frontDupName.length)
+    fatal.push("前置节点重名（" + frontDupName.join("、") + "），配置会冲突");
+  const seen = new Set(["精英池", ...front.map(x => x.name)]);
+  for (const { name } of items){
+    if (!name) fatal.push("有节点名字为空，填上名字或取消勾选");
+    else if (seen.has(name)) fatal.push("名字「" + name + "」重复了，改个名字");
+    else seen.add(name);
+  }
+  const dupServer = duplicateValues(items.map(({ entry }) =>
+    entry.proxy.server && String(entry.proxy.server)));
+  if (dupServer.length)
+    warn.push("勾选里有重复服务器（" + dupServer.join("、") + "），同一条家宽选了多次，导出会重复");
+  const noCert = items.filter(({ entry }) => !entry.proxy.ca);
+  if (noCert.length)
+    warn.push("有 " + noCert.length + " 条节点缺证书，导入后可能连不上，确认来源文件没坏");
+  return { fatal, warn };
+}
 async function generate(){
   if (state.busy) return;
-  const keepCheck = validateKeepNames();
-  if (!keepCheck.ok){
-    setStatus("genStatus", "保留节点名称有问题，改好后才能生成：" + keepCheck.messages.join(" "), "err");
+  const pre = preCheckGenerate();
+  if (pre.fatal.length){
+    setStatus("genStatus", "生成前自查未通过：" + pre.fatal.join("；") + "。", "err");
+    if (!state.front.length) updateFrontCount();
+    if (pre.poolEmpty && !state.relaxed) $("relaxBtn").hidden = false;
     return;
   }
-  if (!state.front.length){
-    setStatus("genStatus", "还没选前置节点：先在第 2 步勾选 1~" + FRONT_MAX + " 条前置，再生成。", "err");
-    updateFrontCount();
-    return;
-  }
-  if (!state.rows) return;
   state.busy = true;
   setControlsLocked(true);
   $("generate").textContent = "生成中…";
@@ -1282,7 +1366,7 @@ async function generate(){
 
   const chosen = alive.slice(0, HOME_WANT);
   const substitutes = alive.slice(HOME_WANT, HOME_WANT + SUBSTITUTE_WANT);
-  const warnings = [];
+  const warnings = pre.warn.map(w => "自查提醒：" + w + "。");
   if (queried && failed === queried)
     warnings.push("纯净度接口全部查不到，这次没验纯净度、也没淘汰机房 IP，档内只按分数排序。生成后务必在 Nextin 实测，或稍后重试。");
   else if (failed > 0)
@@ -1449,23 +1533,23 @@ function loadEliteSub(text){
 }
 function downloadElite(){
   const picked = [...document.querySelectorAll("[data-elite]:checked")];
-  if (!picked.length){ setStatus("eliteStatus", "先勾选至少一条节点。", "err"); return; }
+  const items = picked.map(cb => ({
+    entry: eliteEntries[cb.dataset.elite],
+    name: document.querySelector('[data-elite-name="' + cb.dataset.elite + '"]').value.trim()
+  }));
   const newFront = [...document.querySelectorAll("[data-elite-front]:checked")]
     .map(cb => eliteNewFront[Number(cb.dataset.eliteFront)]);
-  if (newFront.length > 8){ setStatus("eliteStatus", "新前置最多勾 8 条。", "err"); return; }
   const front = newFront.length ? newFront : eliteFront;
-  if (!front.length){ setStatus("eliteStatus", "缺前置节点，上传含「前置」分组的配置，或在下方更新前置。", "err"); return; }
-  const seen = new Set(front.map(x => x.name)), home = [];
-  for (const cb of picked){
-    const i = cb.dataset.elite;
-    const name = document.querySelector('[data-elite-name="' + i + '"]').value.trim();
-    if (!name){ setStatus("eliteStatus", "有节点名字为空。", "err"); return; }
-    if (seen.has(name)){ setStatus("eliteStatus", "名字「" + name + "」重复了。", "err"); return; }
-    seen.add(name);
-    const node = JSON.parse(JSON.stringify(eliteEntries[i].proxy));
-    node.name = name; node["dialer-proxy"] = "前置";
-    home.push(node);
+  const pre = preCheckElite(items, front, newFront.length);
+  if (pre.fatal.length){
+    setStatus("eliteStatus", "导出前自查未通过：" + pre.fatal.join("；") + "。", "err");
+    return;
   }
+  const home = items.map(({ entry, name }) => {
+    const node = JSON.parse(JSON.stringify(entry.proxy));
+    node.name = name; node["dialer-proxy"] = "前置";
+    return node;
+  });
   const config = {
     name: "精英池", "mixed-port": 7890, "allow-lan": false, mode: "rule",
     "log-level": "warning", ipv6: false, "unified-delay": true,
@@ -1487,7 +1571,10 @@ function downloadElite(){
   a.href = url; a.download = name.endsWith(".yml") || name.endsWith(".yaml") ? name : name + ".yml";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  setStatus("eliteStatus", "已导出精英池：" + home.length + " 条节点 + 前置 " + front.length + " 条" + (newFront.length ? "（已换新前置）。" : "。"), "ok");
+  setStatus("eliteStatus", "已导出精英池：" + home.length + " 条节点 + 前置 " + front.length + " 条" +
+    (newFront.length ? "（已换新前置）。" : "。") +
+    (pre.warn.length ? " 自查提醒：" + pre.warn.join("；") + "。" : ""),
+    pre.warn.length ? "warn" : "ok");
 }
 
 
