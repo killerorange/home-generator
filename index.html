@@ -223,7 +223,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
   <h1 id="pageTitle">日本家宽生成器</h1>
   <div class="tabs" id="toolTabs">
     <button type="button" data-tool="gen" class="on">生成家宽</button>
-    <button type="button" data-tool="elite">精英池</button>
+    <button type="button" data-tool="elite">汇总</button>
     <button type="button" data-tool="check">查分数</button>
   </div>
   <div class="tabs" id="countryTabs">
@@ -302,15 +302,15 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
       <div style="height:8px"></div>
       <button type="button" id="download">下载 日本家宽.yml</button>
       <p class="note" style="margin:10px 0 0">生成文件含你的机场凭据，只放自己手机，不要转发给任何人。</p>
-      <h3>加入精英池（可选）</h3>
-      <p class="note">测速验收后，上传精英池 yml，勾选这次的好节点，直接导出合并后的精英池。</p>
-      <label class="file" for="joinFile">选择精英池 yml</label>
+      <h3>加入家宽文件（可选）</h3>
+      <p class="note">测速验收后，上传家宽 yml，勾选这次的好节点，直接导出合并后的家宽文件。</p>
+      <label class="file" for="joinFile">选择家宽 yml</label>
       <input type="file" id="joinFile" accept=".yaml,.yml,text/yaml,text/plain">
       <div class="status" id="joinStatus"></div>
       <div id="joinPick" hidden>
         <div class="pick" id="joinList"></div>
         <div style="height:10px"></div>
-        <button type="button" id="joinDownload">下载合并后的精英池</button>
+        <button type="button" id="joinDownload">下载合并后的家宽文件</button>
       </div>
     </div>
     <div style="height:10px"></div>
@@ -318,7 +318,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
   </section>
 
   <section class="step" id="stepElite" hidden>
-    <div class="step-head"><span class="num">★</span><h2>精英池汇总</h2></div>
+    <div class="step-head"><span class="num">★</span><h2>家宽汇总</h2></div>
     <p class="note">前置取自第一个含「前置」分组的文件。</p>
     <label class="file" for="eliteFile">选择 yml 文件（可多选）</label>
     <input type="file" id="eliteFile" accept=".yaml,.yml,text/yaml,text/plain" multiple>
@@ -359,9 +359,9 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
       <div class="status" id="eliteSubStatus"></div>
       <div class="pick" id="eliteFrontList" hidden></div>
       <div style="height:10px"></div>
-      <input type="text" id="eliteOutName" value="精英池.yml" autocomplete="off">
+      <input type="text" id="eliteOutName" value="日本家宽.yml" autocomplete="off">
       <div style="height:10px"></div>
-      <button type="button" id="eliteDownload">下载精英池 yml</button>
+      <button type="button" id="eliteDownload">下载家宽 yml</button>
     </div>
   </section>
 
@@ -1485,7 +1485,7 @@ function switchTool(tool){
   $("stepElite").hidden = tool !== "elite";
   $("stepCheck").hidden = tool !== "check";
   $("foot").hidden = !gen;
-  $("pageTitle").textContent = gen ? TITLE() + "生成器" : tool === "elite" ? "精英池" : "查分数";
+  $("pageTitle").textContent = gen ? TITLE() + "生成器" : tool === "elite" ? "汇总" : "查分数";
 }
 async function onEliteFiles(e){
   eliteEntries = []; eliteFront = [];
@@ -1580,14 +1580,14 @@ function downloadElite(){
     rules: RULES
   };
   const text = jsyaml.dump(config, { lineWidth: -1, noRefs: true });
-  let name = $("eliteOutName").value.trim() || "精英池.yml";
-  if (name === "精英池.yml") name = "精英池-" + stamp() + ".yml";
+  let name = $("eliteOutName").value.trim() || "日本家宽.yml";
+  if (name === "日本家宽.yml") name = "日本家宽-" + stamp() + ".yml";
   const url = URL.createObjectURL(new Blob([text], { type: "text/yaml;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url; a.download = name.endsWith(".yml") || name.endsWith(".yaml") ? name : name + ".yml";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  setStatus("eliteStatus", "已导出精英池：" + home.length + " 条节点 + 前置 " + front.length + " 条" +
+  setStatus("eliteStatus", "已导出：" + home.length + " 条节点 + 前置 " + front.length + " 条" +
     (newFront.length ? "（已换新前置）。" : "。") +
     (pre.warn.length ? " 自查提醒：" + pre.warn.join("；") + "。" : ""),
     pre.warn.length ? "warn" : "ok");
@@ -1609,10 +1609,10 @@ async function onJoinFile(e){
       cb.addEventListener("change", () => { cb.closest("label").nextElementSibling.hidden = !cb.checked; });
     $("joinPick").hidden = false;
     const old = doc.proxies.filter(x => x.type === "openvpn").length;
-    setStatus("joinStatus", "精英池现有 " + old + " 条，勾选这次要加入的节点。", "ok");
+    setStatus("joinStatus", 家宽文件现有 " + old + " 条，勾选这次要加入的节点。", "ok");
   } catch (err){
     joinDoc = null; $("joinPick").hidden = true;
-    setStatus("joinStatus", "精英池文件解析失败：" + err.message, "err");
+    setStatus("joinStatus", "家宽文件解析失败：" + err.message, "err");
   }
 }
 function downloadJoin(){
@@ -1621,7 +1621,7 @@ function downloadJoin(){
   if (!picked.length){ setStatus("joinStatus", "先勾选至少一条要加入的节点。", "err"); return; }
   const doc = JSON.parse(JSON.stringify(joinDoc));
   const group = (doc["proxy-groups"] || []).find(g => g.name === "节点");
-  if (!group){ setStatus("joinStatus", "精英池文件里没有「节点」分组。", "err"); return; }
+  if (!group){ setStatus("joinStatus", "家宽文件里没有「节点」分组。", "err"); return; }
   const seen = new Set(doc.proxies.map(x => x.name));
   const servers = new Set(doc.proxies.filter(x => x.type === "openvpn").map(x => x.server));
   let added = 0;
@@ -1636,14 +1636,14 @@ function downloadJoin(){
     doc.proxies.push(node); group.proxies.push(name);
     seen.add(name); servers.add(src.server); added++;
   }
-  if (!added){ setStatus("joinStatus", "勾选的节点精英池里已经有了，没重复加入。", "warn"); return; }
+  if (!added){ setStatus("joinStatus", "勾选的节点已经有了，没重复加入。", "warn"); return; }
   const text = jsyaml.dump(doc, { lineWidth: -1, noRefs: true });
   const url = URL.createObjectURL(new Blob([text], { type: "text/yaml;charset=utf-8" }));
   const a = document.createElement("a");
-  a.href = url; a.download = "精英池-" + stamp() + ".yml";
+  a.href = url; a.download = "日本家宽-" + stamp() + ".yml";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  setStatus("joinStatus", "已加入 " + added + " 条，精英池共 " +
+  setStatus("joinStatus", "已加入 " + added +  条，共 " +
     doc.proxies.filter(x => x.type === "openvpn").length + " 条。", "ok");
 }
 
