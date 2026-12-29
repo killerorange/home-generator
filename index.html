@@ -319,7 +319,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
 
   <section class="step" id="stepElite" hidden>
     <div class="step-head"><span class="num">★</span><h2>精英池汇总</h2></div>
-    <p class="note">上传历次生成的 yml（可多选），勾选要保留的家宽节点，可改名打分。导出按合并清单：节点 / 前置两组、575 条规则。前置取自第一个含「前置」分组的文件。本地处理，不上传。</p>
+    <p class="note">前置取自第一个含「前置」分组的文件。</p>
     <label class="file" for="eliteFile">选择 yml 文件（可多选）</label>
     <input type="file" id="eliteFile" accept=".yaml,.yml,text/yaml,text/plain" multiple>
     <div class="status" id="eliteStatus"></div>
@@ -367,14 +367,14 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
 
   <section class="step" id="stepCheck" hidden>
     <div class="step-head"><span class="num">✓</span><h2>查 ipfinal 分数</h2></div>
-    <p class="note">上传任意 yml，列出家宽节点，点链接逐个查分。本地处理，不上传。</p>
+    
     <label class="file" for="checkFile">选择 yml 文件</label>
     <input type="file" id="checkFile" accept=".yaml,.yml,text/yaml,text/plain">
     <div class="status" id="checkStatus"></div>
     <div id="checkList"></div>
   </section>
 
-  <div class="foot">
+  <div class="foot" id="foot">
     <h3>筛选标准：</h3>
     <ul>
       <li id="footCountry">只选日本节点，排除 public-vpn 与 Academic 中继，同 IP 去重</li>
@@ -1482,6 +1482,7 @@ function switchTool(tool){
   for (const id of ["step1","step2","step3"]) $(id).hidden = !gen;
   $("stepElite").hidden = tool !== "elite";
   $("stepCheck").hidden = tool !== "check";
+  $("foot").hidden = !gen;
   $("pageTitle").textContent = gen ? TITLE() + "生成器" : tool === "elite" ? "精英池" : "查分数";
 }
 async function onEliteFiles(e){
