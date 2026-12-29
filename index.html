@@ -371,6 +371,8 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
     <label class="file" for="checkFile">选择 yml 文件</label>
     <input type="file" id="checkFile" accept=".yaml,.yml,text/yaml,text/plain">
     <div class="status" id="checkStatus"></div>
+    <button type="button" id="checkOpenAll" hidden>依次打开全部 ipfinal</button>
+    <div style="height:10px"></div>
     <div id="checkList"></div>
   </section>
 
@@ -1659,8 +1661,18 @@ async function onCheckFile(e){
           '" target="_blank" rel="noopener">ipfinal</a>' : "") +
       '</label>').join("") + '</div>';
     setStatus("checkStatus", "共 " + nodes.length + " 条家宽节点，点 ipfinal 逐个查分。", "ok");
+    const ips = nodes.map(n => n.server).filter(s => /^\d+\.\d+\.\d+\.\d+$/.test(s || ""));
+    const btn = $("checkOpenAll");
+    btn.hidden = !ips.length;
+    btn.onclick = () => {
+      ips.forEach((ip, i) => setTimeout(() =>
+        window.open("https://ipfinal.com/ip?q=" + ip, "_blank"), i * 600));
+      setStatus("checkStatus", "正在依次打开 " + ips.length +
+        " 个 ipfinal 页面，若被浏览器拦截弹窗，请允许本站弹窗后重试。", "ok");
+    };
   } catch (err){
     $("checkList").innerHTML = "";
+    $("checkOpenAll").hidden = true;
     setStatus("checkStatus", "解析失败：" + err.message, "err");
   }
 }
