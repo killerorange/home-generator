@@ -1609,7 +1609,7 @@ async function onJoinFile(e){
       cb.addEventListener("change", () => { cb.closest("label").nextElementSibling.hidden = !cb.checked; });
     $("joinPick").hidden = false;
     const old = doc.proxies.filter(x => x.type === "openvpn").length;
-    setStatus("joinStatus", 家宽文件现有 " + old + " 条，勾选这次要加入的节点。", "ok");
+    setStatus("joinStatus", "家宽文件现有 " + old + " 条，勾选这次要加入的节点。", "ok");
   } catch (err){
     joinDoc = null; $("joinPick").hidden = true;
     setStatus("joinStatus", "家宽文件解析失败：" + err.message, "err");
@@ -1643,7 +1643,7 @@ function downloadJoin(){
   a.href = url; a.download = "日本家宽-" + stamp() + ".yml";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  setStatus("joinStatus", "已加入 " + added +  条，共 " +
+  setStatus("joinStatus", "已加入 " + added + " 条，共 " +
     doc.proxies.filter(x => x.type === "openvpn").length + " 条。", "ok");
 }
 
