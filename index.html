@@ -1547,6 +1547,9 @@ function loadEliteSub(text){
     setStatus("eliteSubStatus", "订阅解析失败：" + e.message + "。确认是 flag=meta 的 Clash 格式。", "err");
   }
 }
+
+function scoreOf(name){ const m = /-(\d+)分$/.exec(name || ""); return m ? Number(m[1]) : -1; }
+function sortHomeByScore(home){ return home.slice().sort((a, b) => scoreOf(b.name) - scoreOf(a.name)); }
 function downloadElite(){
   const picked = [...document.querySelectorAll("[data-elite]:checked")];
   const items = picked.map(cb => ({
@@ -1561,11 +1564,11 @@ function downloadElite(){
     setStatus("eliteStatus", "导出前自查未通过：" + pre.fatal.join("；") + "。", "err");
     return;
   }
-  const home = items.map(({ entry, name }) => {
+  const home = sortHomeByScore(items.map(({ entry, name }) => {
     const node = JSON.parse(JSON.stringify(entry.proxy));
     node.name = name; node["dialer-proxy"] = "前置";
     return node;
-  });
+  }));
   const config = {
     name: "精英池", "mixed-port": 7890, "allow-lan": false, mode: "rule",
     "log-level": "warning", ipv6: false, "unified-delay": true,
@@ -1637,6 +1640,9 @@ function downloadJoin(){
     seen.add(name); servers.add(src.server); added++;
   }
   if (!added){ setStatus("joinStatus", "勾选的节点已经有了，没重复加入。", "warn"); return; }
+  const homeSorted = sortHomeByScore(doc.proxies.filter(x => x.type === "openvpn"));
+  doc.proxies = [...homeSorted, ...doc.proxies.filter(x => x.type !== "openvpn")];
+  group.proxies = homeSorted.map(n => n.name);
   const text = jsyaml.dump(doc, { lineWidth: -1, noRefs: true });
   const url = URL.createObjectURL(new Blob([text], { type: "text/yaml;charset=utf-8" }));
   const a = document.createElement("a");
