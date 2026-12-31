@@ -1556,6 +1556,15 @@ function loadEliteSub(text){
 
 function scoreOf(name){ const m = /-(\d+)分$/.exec(name || ""); return m ? Number(m[1]) : -1; }
 function sortHomeByScore(home){ return home.slice().sort((a, b) => scoreOf(b.name) - scoreOf(a.name)); }
+function renumberHome(home){
+  return home.map((n, i) => {
+    const score = scoreOf(n.name);
+    if (score < 0 || !/^\d+\.\d+\.\d+\.\d+$/.test(n.server || "")) return n;
+    const country = /韩国|KR/i.test(n.name) ? "韩国" : "日本";
+    n.name = country + (i + 1) + "号-" + n.server + "-" + score + "分";
+    return n;
+  });
+}
 function downloadElite(){
   const picked = [...document.querySelectorAll("[data-elite]:checked")];
   const items = picked.map(cb => ({
@@ -1570,11 +1579,11 @@ function downloadElite(){
     setStatus("eliteStatus", "导出前自查未通过：" + pre.fatal.join("；") + "。", "err");
     return;
   }
-  const home = sortHomeByScore(items.map(({ entry, name }) => {
+  const home = renumberHome(sortHomeByScore(items.map(({ entry, name }) => {
     const node = JSON.parse(JSON.stringify(entry.proxy));
     node.name = name; node["dialer-proxy"] = "前置";
     return node;
-  }));
+  })));
   const config = {
     name: "精英池", "mixed-port": 7890, "allow-lan": false, mode: "rule",
     "log-level": "warning", ipv6: false, "unified-delay": true,
@@ -1646,7 +1655,7 @@ function downloadJoin(){
     seen.add(name); servers.add(src.server); added++;
   }
   if (!added){ setStatus("joinStatus", "勾选的节点已经有了，没重复加入。", "warn"); return; }
-  const homeSorted = sortHomeByScore(doc.proxies.filter(x => x.type === "openvpn"));
+  const homeSorted = renumberHome(sortHomeByScore(doc.proxies.filter(x => x.type === "openvpn")));
   doc.proxies = [...homeSorted, ...doc.proxies.filter(x => x.type !== "openvpn")];
   group.proxies = homeSorted.map(n => n.name);
   const text = jsyaml.dump(doc, { lineWidth: -1, noRefs: true });
