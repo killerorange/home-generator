@@ -545,6 +545,12 @@ function pickCandidates(rows, relax){
     if (row.CountryShort !== state.country) continue;
     if ((row.HostName || "").startsWith("public-vpn")) continue;
     if ((row.Operator || "").includes("Academic")) continue;
+    if (state.country === "KR"){
+      let cfg = "";
+      try { cfg = atob(String(row.OpenVPN_ConfigData_Base64 || "").replace(/\s/g, "")); } catch (e){}
+      const m = cfg.match(/^remote\s+\S+\s+(\d+)/m);
+      if (m && m[1] === "995") continue;
+    }
     if (!relax && !passesBaseline(row)) continue;
     const prev = best.get(row.IP);
     if (!prev || compare(row, prev) < 0) best.set(row.IP, row);
