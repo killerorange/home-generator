@@ -1092,9 +1092,9 @@ function parseOvpn(b64){
   return node;
 }
 function urlTestGroup(name, members){
-  return { name, type: "url-test", proxies: members,
-    url: "http://www.gstatic.com/generate_204",
-    interval: 600, lazy: true, timeout: 10000, tolerance: 150 };
+  return { name, type: "fallback", proxies: members,
+    url: "https://www.gstatic.com/generate_204",
+    interval: 300, lazy: true, timeout: 10000 };
 }
 function buildConfig(homeNodes){
   return {
