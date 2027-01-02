@@ -266,7 +266,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
     <div class="status" id="subStatus"></div>
     <div id="frontPick" hidden>
       <h3>选择前置节点</h3>
-      <p class="note" style="margin-top:6px">勾选 1~8 条当前置，生成的配置只包含你选中的节点。初始不勾选任何节点，请自己勾选；没选时不能生成。</p>
+      <p class="note" style="margin-top:6px">勾选 1~4 条当前置，生成的配置只包含你选中的节点。初始不勾选任何节点，请自己勾选；没选时不能生成。</p>
       <input type="search" id="frontSearch" placeholder="搜索节点名，如 AWS、东京、01" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:10px">
       <div class="regionTabs" id="regionTabs">
         <button type="button" data-region="全部" class="on">全部</button>
@@ -388,7 +388,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
     </ul>
     <h3>合并标准：</h3>
     <ul>
-      <li>前置节点由你勾选（1~8 条），家宽节点经前置链式连接</li>
+      <li>前置节点由你勾选（1~4 条），家宽节点经前置链式连接</li>
       <li>分组：节点（手动）/ 前置</li>
       <li>575 条分流规则，国内直连、国外走家宽</li>
       <li>DNS 分流防泄漏</li>
@@ -421,7 +421,7 @@ const REGIONS = Object.fromEntries([
 ].map(([name, code, keys]) =>
   [name, { keys, code: new RegExp("(^|[^A-Za-z])" + code + "([^A-Za-z]|$)") }]));
 
-const FRONT_MAX = 8, KEEP_MAX = 6, KEEP_FILES_MAX = 5;
+const FRONT_MAX = 4, KEEP_MAX = 6, KEEP_FILES_MAX = 5;
 /* 存活底线 */
 const SCORE_MIN = 800000, SESSIONS_MAX = 100, SPEED_MIN = 50000000;
 /* 清单 Ping 是从 VPN Gate 服务器（日本）测的：韩国节点天然 30ms 上下，底线按国家放宽 */
@@ -1547,7 +1547,7 @@ function loadEliteSub(text){
       '<label><input type="checkbox" data-elite-front="' + i + '"><span>' + esc(x.name) +
       ' <small>' + esc(x.type) + '</small></span></label>').join("");
     $("eliteFrontList").hidden = false;
-    setStatus("eliteSubStatus", "已载入订阅 " + eliteNewFront.length + " 条节点，勾选 1~8 条作新前置。", "ok");
+    setStatus("eliteSubStatus", "已载入订阅 " + eliteNewFront.length + " 条节点，勾选 1~4 条作新前置。", "ok");
   } catch (e){
     eliteNewFront = []; $("eliteFrontList").hidden = true;
     setStatus("eliteSubStatus", "订阅解析失败：" + e.message + "。确认是 flag=meta 的 Clash 格式。", "err");
