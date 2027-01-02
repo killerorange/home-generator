@@ -1096,6 +1096,14 @@ function urlTestGroup(name, members){
     url: "https://www.gstatic.com/generate_204",
     interval: 300, lazy: true, timeout: 10000 };
 }
+function latencyNodes(front){
+  return (front || []).slice(0, 2).map((x, i) => {
+    const node = JSON.parse(JSON.stringify(x));
+    node.name = "延迟测试" + (i + 1) + "号";
+    delete node["dialer-proxy"];
+    return node;
+  });
+}
 function buildConfig(homeNodes){
   return {
     name: TITLE(),
@@ -1110,9 +1118,9 @@ function buildConfig(homeNodes){
     "geo-auto-update": true,
     "geo-update-interval": 24,
     dns: DNS,
-    proxies: [{ name: TITLE(), type: "direct", udp: true }, ...state.front, ...homeNodes],
+    proxies: [{ name: TITLE(), type: "direct", udp: true }, ...state.front, ...latencyNodes(state.front), ...homeNodes],
     "proxy-groups": [
-      { name: "节点", type: "select", proxies: homeNodes.map(n => n.name) },
+      { name: "节点", type: "select", proxies: [...latencyNodes(state.front).map(n => n.name), ...homeNodes.map(n => n.name)] },
       urlTestGroup("前置", state.front.map(p => p.name))
     ],
     rules: RULES
@@ -1590,9 +1598,9 @@ function downloadElite(){
     "tcp-concurrent": true, "geodata-mode": true, "geo-auto-update": true,
     "geo-update-interval": 24, dns: DNS,
     proxies: [{ name: "精英池", type: "direct", udp: true },
-      ...JSON.parse(JSON.stringify(front)), ...home],
+      ...JSON.parse(JSON.stringify(front)), ...latencyNodes(front), ...home],
     "proxy-groups": [
-      { name: "节点", type: "select", proxies: home.map(n => n.name) },
+      { name: "节点", type: "select", proxies: [...latencyNodes(front).map(n => n.name), ...home.map(n => n.name)] },
       urlTestGroup("前置", front.map(x => x.name))
     ],
     rules: RULES
@@ -1656,8 +1664,12 @@ function downloadJoin(){
   }
   if (!added){ setStatus("joinStatus", "勾选的节点已经有了，没重复加入。", "warn"); return; }
   const homeSorted = renumberHome(sortHomeByScore(doc.proxies.filter(x => x.type === "openvpn")));
-  doc.proxies = [...homeSorted, ...doc.proxies.filter(x => x.type !== "openvpn")];
-  group.proxies = homeSorted.map(n => n.name);
+  const frontGroup = (doc["proxy-groups"] || []).find(g => g.name === "前置");
+  const frontNodes = (frontGroup ? frontGroup.proxies : [])
+    .map(name => doc.proxies.find(x => x.name === name)).filter(Boolean);
+  const latency = latencyNodes(frontNodes);
+  doc.proxies = [...doc.proxies.filter(x => x.type !== "openvpn" && !/^延迟测试[12]号$/.test(x.name)), ...latency, ...homeSorted];
+  group.proxies = [...latency.map(n => n.name), ...homeSorted.map(n => n.name)];
   const text = jsyaml.dump(doc, { lineWidth: -1, noRefs: true });
   const url = URL.createObjectURL(new Blob([text], { type: "text/yaml;charset=utf-8" }));
   const a = document.createElement("a");
